@@ -1,0 +1,1046 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Signal's Ammo Can Defender</title>
+  <style>
+    :root {
+      --bg-slate: #0b140d;
+      --cabinet-bg: #132417;
+      --neon-green: #6cc24a;
+      --electric-cyan: #f4d03f;
+      --danger: #e74c3c;
+      --amber: #f39c12;
+      --text-dim: #9db89c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-slate);
+      color: var(--electric-cyan);
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* CRT Arcade Cabinet Shell */
+    .cabinet {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(180deg, #1b281c 0%, #0f1710 100%);
+      border: 3px solid var(--electric-cyan);
+      border-radius: 18px;
+      box-shadow:
+        0 0 24px rgba(245, 158, 11, 0.22),
+        inset 0 0 18px rgba(132, 204, 22, 0.14);
+      padding: 12px;
+      margin: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Header Marquee */
+    .marquee {
+      text-align: center;
+      padding: 6px 8px;
+      border: 2px solid var(--neon-green);
+      border-radius: 10px;
+      background: rgba(132, 204, 22, 0.1);
+      box-shadow: 0 0 12px rgba(132, 204, 22, 0.2);
+    }
+
+    /* Header Marquee */
+    .marquee {
+      text-align: center;
+      padding: 6px 8px;
+      border: 2px solid var(--neon-green);
+      border-radius: 10px;
+      background: rgba(108, 194, 74, 0.12);
+      box-shadow: 0 0 12px rgba(108, 194, 74, 0.25);
+    }
+
+    .marquee h1 {
+      margin: 0;
+      font-size: clamp(1rem, 4.5vw, 1.35rem);
+      letter-spacing: 2px;
+      color: var(--neon-green);
+      text-shadow: 0 0 8px rgba(108, 194, 74, 0.7);
+      text-transform: uppercase;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--electric-cyan);
+      padding: 0 4px;
+    }
+
+    .stats-row span.val {
+      color: var(--neon-green);
+    }
+
+    /* Top VAULT Bar */
+    .vault-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #060c12;
+      border: 2px solid var(--electric-cyan);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .vault-slot {
+      border: 1.5px dashed #2e556e;
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      background: #0b1620;
+      transition: all 0.25s ease;
+    }
+
+    .vault-slot .slot-label {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+      letter-spacing: 1px;
+    }
+
+    .vault-slot .slot-value {
+      font-size: clamp(0.85rem, 3.2vw, 1rem);
+      font-weight: bold;
+      color: #466980;
+    }
+
+    .vault-slot.unlocked {
+      border: 1.5px solid var(--neon-green);
+      background: rgba(57, 255, 20, 0.14);
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.35);
+    }
+
+    .vault-slot.unlocked .slot-label {
+      color: var(--electric-cyan);
+    }
+
+    .vault-slot.unlocked .slot-value {
+      color: var(--neon-green);
+      text-shadow: 0 0 6px rgba(57, 255, 20, 0.8);
+    }
+
+    /* CRT Screen Container */
+    .screen-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 58vh;
+      background: #050a0f;
+      border: 3px solid var(--electric-cyan);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 28px rgba(0, 240, 255, 0.18);
+    }
+
+    /* Subtle CRT scanlines */
+    .screen-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px
+      );
+      z-index: 2;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Screen Overlays (Start, Wave Transition, Victory, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 12, 18, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      z-index: 5;
+      gap: 12px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: clamp(1.2rem, 5vw, 1.6rem);
+      color: var(--neon-green);
+      text-shadow: 0 0 10px rgba(57, 255, 20, 0.75);
+      letter-spacing: 2px;
+    }
+
+    .overlay p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #d7f5ff;
+      max-width: 320px;
+    }
+
+    .combo-box {
+      border: 2px solid var(--neon-green);
+      border-radius: 10px;
+      background: rgba(57, 255, 20, 0.12);
+      padding: 10px 14px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--neon-green);
+      letter-spacing: 1px;
+      box-shadow: 0 0 14px rgba(57, 255, 20, 0.3);
+    }
+
+    .arcade-btn {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      padding: 12px 26px;
+      border-radius: 10px;
+      border: 2px solid var(--neon-green);
+      background: linear-gradient(180deg, #1b4d12 0%, #0d2b08 100%);
+      color: var(--neon-green);
+      cursor: pointer;
+      box-shadow: 0 4px 0 #071904, 0 0 14px rgba(57, 255, 20, 0.35);
+      text-transform: uppercase;
+    }
+
+    .arcade-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #071904;
+    }
+
+    /* Mobile Touch Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .ctrl-btn {
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(0.95rem, 3.8vw, 1.1rem);
+      font-weight: bold;
+      letter-spacing: 1px;
+      padding: 16px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--electric-cyan);
+      background: linear-gradient(180deg, #122e42 0%, #0a1924 100%);
+      color: var(--electric-cyan);
+      box-shadow: 0 4px 0 #050c12, 0 0 10px rgba(0, 240, 255, 0.2);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #050c12;
+      background: rgba(0, 240, 255, 0.22);
+    }
+
+    .ctrl-btn.zap-btn {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+      background: linear-gradient(180deg, #174510 0%, #0b2407 100%);
+      box-shadow: 0 4px 0 #051403, 0 0 12px rgba(57, 255, 20, 0.25);
+    }
+
+    .ctrl-btn.zap-btn:active,
+    .ctrl-btn.zap-btn.pressed {
+      background: rgba(57, 255, 20, 0.28);
+    }
+
+    .hint-line {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-top: -2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <!-- Title Marquee -->
+    <div class="marquee">
+      <h1>Signal's Ammo Can Defender</h1>
+    </div>
+
+    <!-- Score & Wave HUD -->
+    <div class="stats-row">
+      <div>SCORE: <span id="scoreVal" class="val">0000</span></div>
+      <div>WAVE: <span id="waveVal" class="val">1/3</span></div>
+      <div>SHIELD: <span id="livesVal" class="val">3</span></div>
+    </div>
+
+    <!-- Top VAULT Bar -->
+    <div class="vault-bar">
+      <div class="vault-slot" id="slot1">
+        <span class="slot-label">VAULT 1</span>
+        <span class="slot-value" id="slot1Val">[ LOCKED ]</span>
+      </div>
+      <div class="vault-slot" id="slot2">
+        <span class="slot-label">VAULT 2</span>
+        <span class="slot-value" id="slot2Val">[ LOCKED ]</span>
+      </div>
+      <div class="vault-slot" id="slot3">
+        <span class="slot-label">VAULT 3</span>
+        <span class="slot-value" id="slot3Val">[ LOCKED ]</span>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="screen-wrap" id="screenWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="startOverlay">
+        <h2>DEFEND THE STASH</h2>
+        <p>
+          Help Signal the Frog guard the ammo can! Clear all 3 waves of trail hazards to unlock the padlock vault digits!
+          <br /><br />
+          Wave 1: <strong style="color:#f59e0b;">MUGGLES</strong><br />
+          Wave 2: <strong style="color:#facc15;">BISON TUBES</strong><br />
+          Wave 3: <strong style="color:#ef4444;">DNFs</strong>
+        </p>
+        <button class="arcade-btn" id="startBtn" type="button">START GAME</button>
+      </div>
+
+      <!-- Wave Transition Banner -->
+      <div class="overlay hidden" id="waveOverlay">
+        <h2 id="waveBannerTitle">WAVE 1 CLEARED!</h2>
+        <p id="waveBannerMsg">VAULT 1 UNLOCKED: 11</p>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div class="overlay hidden" id="victoryOverlay">
+        <h2>VAULT UNLOCKED!</h2>
+        <p>All 3 waves defeated. Your placeholder padlock combo is ready:</p>
+        <div class="combo-box">11 - 22 - 33 (R -&gt; L -&gt; R)</div>
+        <p>Final Score: <strong id="victoryScore" style="color:#39ff14;">0</strong></p>
+        <button class="arcade-btn" id="playAgainBtn" type="button">PLAY AGAIN</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <h2 style="color:#ff3b6b; text-shadow:0 0 10px rgba(255,59,107,0.75);">STASH COMPROMISED</h2>
+        <p>The trail threats breached the ammo can! Re-engage to unlock the vault.</p>
+        <p>Score: <strong id="gameOverScore" style="color:#00f0ff;">0</strong></p>
+        <button class="arcade-btn" id="retryBtn" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Mobile Touch-and-Hold Controls -->
+    <div class="controls">
+      <button class="ctrl-btn" id="leftBtn" type="button" aria-label="Move Left">&lt; LEFT</button>
+      <button class="ctrl-btn" id="rightBtn" type="button" aria-label="Move Right">RIGHT &gt;</button>
+      <button class="ctrl-btn zap-btn" id="zapBtn" type="button" aria-label="Fire Laser">ZAP</button>
+    </div>
+
+    <div class="hint-line">Keys: ArrowLeft / ArrowRight / Spacebar</div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // DOM elements
+      var canvas = document.getElementById("gameCanvas");
+      var ctx = canvas.getContext("2d");
+      var screenWrap = document.getElementById("screenWrap");
+
+      var scoreVal = document.getElementById("scoreVal");
+      var waveVal = document.getElementById("waveVal");
+      var livesVal = document.getElementById("livesVal");
+
+      var slotEls = [
+        { box: document.getElementById("slot1"), val: document.getElementById("slot1Val") },
+        { box: document.getElementById("slot2"), val: document.getElementById("slot2Val") },
+        { box: document.getElementById("slot3"), val: document.getElementById("slot3Val") }
+      ];
+
+      var startOverlay = document.getElementById("startOverlay");
+      var waveOverlay = document.getElementById("waveOverlay");
+      var waveBannerTitle = document.getElementById("waveBannerTitle");
+      var waveBannerMsg = document.getElementById("waveBannerMsg");
+      var victoryOverlay = document.getElementById("victoryOverlay");
+      var victoryScore = document.getElementById("victoryScore");
+      var gameOverOverlay = document.getElementById("gameOverOverlay");
+      var gameOverScore = document.getElementById("gameOverScore");
+
+      var startBtn = document.getElementById("startBtn");
+      var playAgainBtn = document.getElementById("playAgainBtn");
+      var retryBtn = document.getElementById("retryBtn");
+
+      // Wave configuration (placeholder vault digits + ramped-up difficulty)
+      var WAVES = [
+        {
+          number: 1,
+          name: "MUGGLES",
+          color: "#f59e0b",
+          cols: 5,
+          rows: 2,
+          speed: 0.95,
+          dropStep: 18,
+          fireRate: 0.004,
+          points: 100,
+          vaultText: "11"
+        },
+        {
+          number: 2,
+          name: "BISON",
+          color: "#facc15",
+          cols: 5,
+          rows: 3,
+          speed: 1.3,
+          dropStep: 20,
+          fireRate: 0.008,
+          points: 150,
+          vaultText: "22"
+        },
+        {
+          number: 3,
+          name: "DNFs",
+          color: "#ef4444",
+          cols: 6,
+          rows: 3,
+          speed: 1.65,
+          dropStep: 22,
+          fireRate: 0.013,
+          points: 200,
+          vaultText: "33 (R -> L -> R)"
+        }
+      ];
+
+      // Core game state
+      var width = 360;
+      var height = 450;
+      var state = "start"; // start | playing | transition | victory | gameover
+      var score = 0;
+      var lives = 3;
+      var currentWaveIndex = 0;
+      var enemyDir = 1;
+      var fireCooldown = 0;
+      var waveBannerTimer = null;
+      var rafId = null;
+
+      var player = {
+        x: 180,
+        y: 416,
+        w: 38,
+        h: 22,
+        speed: 4.5
+      };
+
+      var enemies = [];
+      var bullets = [];
+      var enemyBullets = [];
+      var particles = [];
+      var stars = [];
+
+      var input = {
+        left: false,
+        right: false,
+        fire: false
+      };
+
+      var leftBtn = document.getElementById("leftBtn");
+      var rightBtn = document.getElementById("rightBtn");
+      var zapBtn = document.getElementById("zapBtn");
+
+      function initStars() {
+        stars = [];
+        for (var i = 0; i < 42; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: Math.random() < 0.7 ? 2 : 3,
+            speed: 0.35 + Math.random() * 0.7
+          });
+        }
+      }
+
+      // Draw pixel-style Signal the Frog Defender
+      function drawPlayer() {
+        var x = Math.round(player.x);
+        var y = Math.round(player.y);
+
+        // Glowing GPS antenna barrel
+        ctx.fillStyle = "#f4d03f";
+        ctx.fillRect(x - 2, y - 18, 4, 8);
+        ctx.fillRect(x - 4, y - 20, 8, 3);
+
+        // Signal's head/body
+        ctx.fillStyle = "#6cc24a";
+        ctx.fillRect(x - 14, y - 8, 28, 18);
+
+        // Big frog eyes
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 12, y - 12, 8, 7);
+        ctx.fillRect(x + 4, y - 12, 8, 7);
+        ctx.fillStyle = "#050a0f";
+        ctx.fillRect(x - 9, y - 10, 4, 4);
+        ctx.fillRect(x + 7, y - 10, 4, 4);
+
+        // Geocaching logo chest badge
+        ctx.fillStyle = "#f4d03f";
+        ctx.fillRect(x - 6, y - 1, 12, 6);
+        ctx.fillStyle = "#0b140d";
+        ctx.fillRect(x - 3, y + 1, 6, 2);
+
+        // Feet/wings
+        ctx.fillStyle = "#4c9933";
+        ctx.fillRect(x - 19, y + 4, 5, 6);
+        ctx.fillRect(x + 14, y + 4, 5, 6);
+      }
+
+      // Draw retro geocaching enemy icons + labels
+      function drawEnemy(e) {
+        var cx = e.x + e.w / 2;
+
+        ctx.fillStyle = e.color;
+
+        if (e.label === "MUGGLES") {
+          // Retro cap/sunglasses silhouette
+          ctx.fillRect(e.x + 6, e.y + 2, e.w - 12, 8);
+          ctx.fillRect(e.x + 2, e.y + 8, e.w - 4, 12);
+          ctx.fillStyle = "#050a0f";
+          ctx.fillRect(e.x + 8, e.y + 11, 8, 4);
+          ctx.fillRect(e.x + e.w - 16, e.y + 11, 8, 4);
+        } else if (e.label === "BISON") {
+          // Micro bison tube capsule with keychain ring
+          ctx.fillRect(e.x + 10, e.y + 2, e.w - 20, 4);
+          ctx.fillRect(e.x + 12, e.y + 6, e.w - 24, 14);
+          ctx.fillStyle = "#050a0f";
+          ctx.fillRect(e.x + 14, e.y + 10, e.w - 28, 3);
+        } else {
+          // DNF frowny block
+          ctx.fillRect(e.x + 4, e.y + 2, e.w - 8, 18);
+          ctx.fillStyle = "#050a0f";
+          ctx.fillRect(e.x + 10, e.y + 7, 4, 4);
+          ctx.fillRect(e.x + e.w - 14, e.y + 7, 4, 4);
+          ctx.fillRect(e.x + 11, e.y + 14, e.w - 22, 3);
+        }
+
+        // Crisp mini label below icon
+        ctx.fillStyle = "#d9f7ff";
+        ctx.font = "bold 8px Courier New, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(e.label === "MUGGLES" ? "MUG" : (e.label === "BISON" ? "BISON" : "DNF"), cx, e.y + e.h + 4);
+      }
+
+      // Responsive canvas sizing
+      function resizeCanvas() {
+        var rect = screenWrap.getBoundingClientRect();
+        var prevW = width || 360;
+        var prevH = height || 450;
+
+        width = Math.max(240, Math.floor(rect.width));
+        height = Math.max(300, Math.floor(rect.height));
+
+        canvas.width = width;
+        canvas.height = height;
+
+        // Keep player aligned inside resized canvas
+        var ratioX = player.x / prevW;
+        player.x = Math.min(Math.max(player.w / 2 + 8, ratioX * width), width - player.w / 2 - 8);
+        player.y = height - 34;
+
+        // Rescale existing enemies gently
+        for (var i = 0; i < enemies.length; i++) {
+          enemies[i].x = (enemies[i].x / prevW) * width;
+          enemies[i].y = (enemies[i].y / prevH) * height;
+        }
+
+        if (stars.length === 0) {
+          initStars();
+        } else {
+          for (var j = 0; j < stars.length; j++) {
+            stars[j].x = Math.random() * width;
+            stars[j].y = Math.random() * height;
+          }
+        }
+      }
+
+      // Update top HUD counters
+      function updateHUD() {
+        var padded = String(score);
+        while (padded.length < 4) padded = "0" + padded;
+        scoreVal.textContent = padded;
+        waveVal.textContent = (Math.min(currentWaveIndex + 1, 3)) + "/3";
+        livesVal.textContent = String(lives);
+      }
+
+      // Reset VAULT bar to locked state
+      function resetVault() {
+        for (var i = 0; i < slotEls.length; i++) {
+          slotEls[i].box.classList.remove("unlocked");
+          slotEls[i].val.textContent = "[ LOCKED ]";
+        }
+      }
+
+      // Unlock a specific VAULT slot
+      function unlockVault(index, text) {
+        if (!slotEls[index]) return;
+        slotEls[index].box.classList.add("unlocked");
+        slotEls[index].val.textContent = text;
+      }
+
+      // Spawn a wave of descending enemies
+      function spawnWave(waveIdx) {
+        var cfg = WAVES[waveIdx];
+        enemies = [];
+        bullets = [];
+        enemyBullets = [];
+        enemyDir = 1;
+
+        var enemyW = Math.min(44, Math.floor((width - 50) / cfg.cols) - 10);
+        var enemyH = 26;
+        var gapX = Math.max(8, Math.floor((width - 40 - cfg.cols * enemyW) / Math.max(1, cfg.cols - 1)));
+        var startX = Math.floor((width - (cfg.cols * enemyW + (cfg.cols - 1) * gapX)) / 2);
+        var startY = 42;
+        var gapY = 40;
+
+        for (var r = 0; r < cfg.rows; r++) {
+          for (var c = 0; c < cfg.cols; c++) {
+            enemies.push({
+              x: startX + c * (enemyW + gapX),
+              y: startY + r * gapY,
+              w: enemyW,
+              h: enemyH,
+              label: cfg.name,
+              color: cfg.color,
+              points: cfg.points,
+              alive: true
+            });
+          }
+        }
+      }
+
+      // Explosion particle effect
+      function createBurst(cx, cy, color) {
+        for (var i = 0; i < 12; i++) {
+          var angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+          var spd = 1.2 + Math.random() * 2.5;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 20 + Math.floor(Math.random() * 14),
+            color: color
+          });
+        }
+      }
+
+      // Start or restart full game
+      function startGame() {
+        if (waveBannerTimer) {
+          clearTimeout(waveBannerTimer);
+          waveBannerTimer = null;
+        }
+        score = 0;
+        lives = 3;
+        currentWaveIndex = 0;
+        particles = [];
+        bullets = [];
+        player.x = width / 2;
+        player.y = height - 34;
+
+        resetVault();
+        updateHUD();
+
+        startOverlay.classList.add("hidden");
+        waveOverlay.classList.add("hidden");
+        victoryOverlay.classList.add("hidden");
+        gameOverOverlay.classList.add("hidden");
+
+        spawnWave(currentWaveIndex);
+        state = "playing";
+      }
+
+      // Handle firing laser bolt
+      function fireLaser() {
+        if (fireCooldown > 0) return;
+        bullets.push({
+          x: player.x - 2,
+          y: player.y - player.h / 2 - 4,
+          w: 4,
+          h: 12,
+          speed: 7.2
+        });
+        fireCooldown = 12;
+      }
+
+      // Advance wave or finish game
+      function handleWaveCleared() {
+        var cfg = WAVES[currentWaveIndex];
+        unlockVault(currentWaveIndex, cfg.vaultText);
+
+        if (currentWaveIndex >= WAVES.length - 1) {
+          state = "victory";
+          victoryScore.textContent = String(score);
+          victoryOverlay.classList.remove("hidden");
+          return;
+        }
+
+        state = "transition";
+        waveBannerTitle.textContent = "WAVE " + cfg.number + " CLEARED!";
+        waveBannerMsg.textContent = "VAULT " + cfg.number + " UNLOCKED: " + cfg.vaultText + " — NEXT: " + WAVES[currentWaveIndex + 1].name;
+        waveOverlay.classList.remove("hidden");
+
+        waveBannerTimer = setTimeout(function () {
+          currentWaveIndex += 1;
+          spawnWave(currentWaveIndex);
+          updateHUD();
+          waveOverlay.classList.add("hidden");
+          state = "playing";
+        }, 1600);
+      }
+
+      // Update game physics
+      function update() {
+        // Animate starfield regardless of state
+        for (var s = 0; s < stars.length; s++) {
+          stars[s].y += stars[s].speed;
+          if (stars[s].y > height) {
+            stars[s].y = 0;
+            stars[s].x = Math.random() * width;
+          }
+        }
+
+        // Update particles
+        for (var p = particles.length - 1; p >= 0; p--) {
+          particles[p].x += particles[p].vx;
+          particles[p].y += particles[p].vy;
+          particles[p].life -= 1;
+          if (particles[p].life <= 0) {
+            particles.splice(p, 1);
+          }
+        }
+
+        if (state !== "playing") return;
+
+        // Player movement
+        if (input.left) player.x -= player.speed;
+        if (input.right) player.x += player.speed;
+        var minX = player.w / 2 + 6;
+        var maxX = width - player.w / 2 - 6;
+        if (player.x < minX) player.x = minX;
+        if (player.x > maxX) player.x = maxX;
+
+        // Firing
+        if (fireCooldown > 0) fireCooldown -= 1;
+        if (input.fire) fireLaser();
+
+        // Update bullets
+        for (var b = bullets.length - 1; b >= 0; b--) {
+          bullets[b].y -= bullets[b].speed;
+          if (bullets[b].y + bullets[b].h < 0) {
+            bullets.splice(b, 1);
+          }
+        }
+
+        // Update enemy bullets & check hit on player
+        for (var eb = enemyBullets.length - 1; eb >= 0; eb--) {
+          var ebl = enemyBullets[eb];
+          ebl.y += ebl.speed;
+          if (ebl.y > height) {
+            enemyBullets.splice(eb, 1);
+            continue;
+          }
+          if (
+            ebl.x < player.x + player.w / 2 &&
+            ebl.x + ebl.w > player.x - player.w / 2 &&
+            ebl.y < player.y + player.h / 2 &&
+            ebl.y + ebl.h > player.y - player.h / 2
+          ) {
+            enemyBullets.splice(eb, 1);
+            lives -= 1;
+            updateHUD();
+            createBurst(player.x, player.y, "#ef4444");
+            if (lives <= 0) {
+              state = "gameover";
+              gameOverScore.textContent = String(score);
+              gameOverOverlay.classList.remove("hidden");
+              return;
+            }
+          }
+        }
+
+        // Move enemies (speeds up as wave thins out!)
+        var cfg = WAVES[currentWaveIndex];
+        var hitEdge = false;
+        var aliveEnemies = [];
+
+        for (var i = 0; i < enemies.length; i++) {
+          if (enemies[i].alive) aliveEnemies.push(enemies[i]);
+        }
+
+        var speedBoost = 1 + (1 - aliveEnemies.length / Math.max(1, enemies.length)) * 0.9;
+        var currentSpeed = cfg.speed * speedBoost;
+
+        for (var ai = 0; ai < aliveEnemies.length; ai++) {
+          var e = aliveEnemies[ai];
+          e.x += enemyDir * currentSpeed;
+          if (e.x <= 8 || e.x + e.w >= width - 8) {
+            hitEdge = true;
+          }
+          // Occasional return fire
+          if (Math.random() < cfg.fireRate / Math.max(2, aliveEnemies.length * 0.5)) {
+            enemyBullets.push({
+              x: e.x + e.w / 2 - 2,
+              y: e.y + e.h,
+              w: 4,
+              h: 10,
+              speed: 3.1 + currentWaveIndex * 0.5
+            });
+          }
+        }
+
+        if (hitEdge) {
+          enemyDir *= -1;
+          for (var j = 0; j < aliveEnemies.length; j++) {
+            aliveEnemies[j].y += cfg.dropStep;
+          }
+        }
+
+        // Bullet-to-enemy collisions
+        for (var bi = bullets.length - 1; bi >= 0; bi--) {
+          var bl = bullets[bi];
+          var hit = false;
+          for (var ei = 0; ei < enemies.length; ei++) {
+            var en = enemies[ei];
+            if (!en.alive) continue;
+            if (
+              bl.x < en.x + en.w &&
+              bl.x + bl.w > en.x &&
+              bl.y < en.y + en.h &&
+              bl.y + bl.h > en.y
+            ) {
+              en.alive = false;
+              hit = true;
+              score += en.points;
+              createBurst(en.x + en.w / 2, en.y + en.h / 2, en.color);
+              updateHUD();
+              break;
+            }
+          }
+          if (hit) {
+            bullets.splice(bi, 1);
+          }
+        }
+
+        // Recount living enemies and check breach
+        var aliveCount = 0;
+        var breached = false;
+        for (var k = 0; k < enemies.length; k++) {
+          var ek = enemies[k];
+          if (!ek.alive) continue;
+          aliveCount += 1;
+          if (ek.y + ek.h >= player.y - player.h / 2) {
+            breached = true;
+          }
+        }
+
+        if (breached) {
+          lives -= 1;
+          updateHUD();
+          createBurst(player.x, player.y, "#ff3b6b");
+          if (lives <= 0) {
+            state = "gameover";
+            gameOverScore.textContent = String(score);
+            gameOverOverlay.classList.remove("hidden");
+            return;
+          } else {
+            spawnWave(currentWaveIndex);
+            return;
+          }
+        }
+
+        if (aliveCount === 0) {
+          handleWaveCleared();
+        }
+      }
+
+      // Render frame
+      function draw() {
+        ctx.fillStyle = "#050a0f";
+        ctx.fillRect(0, 0, width, height);
+
+        // Starfield
+        ctx.fillStyle = "#1f5a75";
+        for (var s = 0; s < stars.length; s++) {
+          ctx.fillRect(stars[s].x, stars[s].y, stars[s].size, stars[s].size);
+        }
+
+        // Subtle horizon defense line
+        ctx.strokeStyle = "rgba(57, 255, 20, 0.25)";
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, player.y - player.h / 2 - 4);
+        ctx.lineTo(width, player.y - player.h / 2 - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Wave badge in top corner of screen
+        if (state === "playing") {
+          var cfg = WAVES[currentWaveIndex];
+          ctx.fillStyle = cfg.color;
+          ctx.font = "bold 11px Courier New, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("WAVE " + cfg.number + ": " + cfg.name, 10, 18);
+        }
+
+        // Enemies
+        for (var i = 0; i < enemies.length; i++) {
+          if (enemies[i].alive) {
+            drawEnemy(enemies[i]);
+          }
+        }
+
+        // Player
+        drawPlayer();
+
+        // Laser bolts
+        ctx.fillStyle = "#84cc16";
+        for (var b = 0; b < bullets.length; b++) {
+          ctx.fillRect(bullets[b].x, bullets[b].y, bullets[b].w, bullets[b].h);
+        }
+
+        // Enemy return fire
+        ctx.fillStyle = "#ef4444";
+        for (var eb = 0; eb < enemyBullets.length; eb++) {
+          ctx.fillRect(enemyBullets[eb].x, enemyBullets[eb].y, enemyBullets[eb].w, enemyBullets[eb].h);
+        }
+
+        // Particles
+        for (var p = 0; p < particles.length; p++) {
+          ctx.fillStyle = particles[p].color;
+          ctx.fillRect(particles[p].x, particles[p].y, 3, 3);
+        }
+      }
+
+      // Main animation loop
+      function loop() {
+        update();
+        draw();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      // Bind touch-and-hold + mouse-and-hold controls safely
+      function bindHoldButton(btn, key) {
+        function press(e) {
+          e.preventDefault();
+          input[key] = true;
+          btn.classList.add("pressed");
+        }
+        function release(e) {
+          e.preventDefault();
+          input[key] = false;
+          btn.classList.remove("pressed");
+        }
+
+        btn.addEventListener("touchstart", press, { passive: false });
+        btn.addEventListener("touchend", release, { passive: false });
+        btn.addEventListener("touchcancel", release, { passive: false });
+        btn.addEventListener("mousedown", press);
+        btn.addEventListener("mouseup", release);
+        btn.addEventListener("mouseleave", release);
+      }
+
+      bindHoldButton(leftBtn, "left");
+      bindHoldButton(rightBtn, "right");
+      bindHoldButton(zapBtn, "fire");
+
+      // Keyboard controls
+      window.addEventListener("keydown", function (e) {
+        if (e.code === "ArrowLeft" || e.key === "ArrowLeft") {
+          input.left = true;
+          e.preventDefault();
+        } else if (e.code === "ArrowRight" || e.key === "ArrowRight") {
+          input.right = true;
+          e.preventDefault();
+        } else if (e.code === "Space" || e.key === " ") {
+          input.fire = true;
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener("keyup", function (e) {
+        if (e.code === "ArrowLeft" || e.key === "ArrowLeft") {
+          input.left = false;
+        } else if (e.code === "ArrowRight" || e.key === "ArrowRight") {
+          input.right = false;
+        } else if (e.code === "Space" || e.key === " ") {
+          input.fire = false;
+        }
+      });
+
+      // Start / Replay buttons
+      startBtn.addEventListener("click", startGame);
+      playAgainBtn.addEventListener("click", startGame);
+      retryBtn.addEventListener("click", startGame);
+
+      // Resize listener
+      window.addEventListener("resize", resizeCanvas);
+
+      // Initialize immediately so Preview iframe never misses window.onload
+      function initGame() {
+        resizeCanvas();
+        updateHUD();
+        if (!rafId) {
+          loop();
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initGame);
+      } else {
+        initGame();
+      }
+      window.addEventListener("load", resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
+```
